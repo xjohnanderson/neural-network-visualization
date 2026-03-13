@@ -2,10 +2,8 @@ import os
 import glob
 
 def remove_graphs():
-    files = glob.glob("step_*.png")
+    # Targets all pngs inside the outputs folder
+    files = glob.glob(os.path.join("outputs", "*.png"))
     for f in files:
         os.remove(f)
-    print(f"Cleaned up {len(files)} graph files.")
-
-if __name__ == "__main__":
-    remove_graphs()
+    print(f"Cleaned up {len(files)} files from {OUTPUT_DIR}/")

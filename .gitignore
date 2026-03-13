@@ -12,3 +12,4 @@ venv/
 # Visualizations/Logs
 *.png
 *.pdf
+outputs/

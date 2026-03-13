@@ -17,7 +17,7 @@ def run_simulation():
         # Visualize only every 10 steps to save space and time
         if step % 10 == 0:
             print(f"Step {step} - Prediction: {predictions[0,0]:.4f}")
-            visualizer.plot_network_graph(nn, step)
+            visualizer.plot_network_snapshot(nn, step)
             visualizer.plot_activation_curve(nn.hidden_layer_input, nn.hidden_layer_output, step, "Hidden")
             visualizer.plot_error_analysis(predictions, target_output, nn.output_error, step)
             visualizer.plot_output_delta(nn, step)
