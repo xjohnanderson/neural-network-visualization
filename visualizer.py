@@ -1,3 +1,5 @@
+# visualizer.py
+
 import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
@@ -11,59 +13,48 @@ OUTPUT_DIR = "outputs"
 if not os.path.exists(OUTPUT_DIR):
     os.makedirs(OUTPUT_DIR)
 
-def plot_network_snapshot(nn, step, title="Neural Network State"):
-    """
-    Consolidated dashboard: Left = Graph (Topology + Weights), Right = Weight Value Table.
-    """
-    fig = plt.figure(figsize=(18, 7))
-    ax_graph = fig.add_subplot(1, 2, 1)
-    ax_table = fig.add_subplot(1, 2, 2)
+def plot_final_summary(nn, history):
+    fig = plt.figure(figsize=(24, 10))
+    gs = fig.add_gridspec(1, 2, width_ratios=[1, 2])
+    ax_graph = fig.add_subplot(gs[0])
+    ax_table = fig.add_subplot(gs[1])
     
-    # 1. Graph Visualization (Left)
+    # 1. Topology with all edges
     G = nx.DiGraph()
-    input_nodes = [f'I{i}' for i in range(nn.input_size)]
-    hidden_nodes = [f'H{i}' for i in range(nn.hidden_size)]
-    output_nodes = [f'O{i}' for i in range(nn.output_size)]
-    G.add_nodes_from(input_nodes + hidden_nodes + output_nodes)
-    
+    # Input to Hidden
     for i in range(nn.input_size):
         for h in range(nn.hidden_size):
             G.add_edge(f'I{i}', f'H{h}', weight=nn.weights_input_hidden[i, h])
+    # Hidden to Output (Added this loop to complete the topology)
     for h in range(nn.hidden_size):
         for o in range(nn.output_size):
             G.add_edge(f'H{h}', f'O{o}', weight=nn.weights_hidden_output[h, o])
     
-    pos = {**{n: (0, i) for i, n in enumerate(input_nodes)},
-           **{n: (1, i) for i, n in enumerate(hidden_nodes)},
-           **{n: (2, i) for i, n in enumerate(output_nodes)}}
+    pos = {**{f'I{i}': (0, i) for i in range(nn.input_size)},
+           **{f'H{i}': (1, i) for i in range(nn.hidden_size)},
+           **{f'O{i}': (2, i) for i in range(nn.output_size)}}
     
-    node_colors = ['lightgray' if n.startswith('I') else 
-                   plt.cm.viridis(nn.hidden_layer_output[0, int(n[1:])]) if n.startswith('H') 
-                   else 'salmon' for n in G.nodes()]
+    nx.draw(G, pos, ax=ax_graph, with_labels=True, node_size=1500, node_color='skyblue')
     
-    nx.draw(G, pos, ax=ax_graph, with_labels=True, node_size=1500, node_color=node_colors, edge_color='gray')
-    edge_labels = { (u, v): f"{d['weight']:.2f}" for u, v, d in G.edges(data=True) }
+    # Edge Labels (3 decimal places)
+    edge_labels = {(u, v): f"{d['weight']:.3f}" for u, v, d in G.edges(data=True)}
     nx.draw_networkx_edge_labels(G, pos, ax=ax_graph, edge_labels=edge_labels)
-    ax_graph.set_title(f"Topology at Step {step}")
+    ax_graph.set_title("Network Topology (Final State)")
     
-    # 2. Weight Table (Right)
-    weights_ih = nn.weights_input_hidden.flatten()
-    weights_ho = nn.weights_hidden_output.flatten()
-    df = pd.DataFrame({
-        'Parameter': [f'W_IH_{i}' for i in range(len(weights_ih))] + [f'W_HO_{i}' for i in range(len(weights_ho))],
-        'Value': np.concatenate([weights_ih, weights_ho])
-    })
+    # 2. Table with step 100 included
+    df = pd.DataFrame(history)
+    df_rounded = df.round(3)
     
     ax_table.axis('off')
-    table = ax_table.table(cellText=df.values, colLabels=df.columns, loc='center', cellLoc='center')
+    table = ax_table.table(cellText=df_rounded.values, colLabels=df_rounded.columns, loc='center', cellLoc='center')
     table.auto_set_font_size(False)
-    table.set_fontsize(10)
-    table.scale(1, 2)
+    table.set_fontsize(11)
+    table.scale(1.2, 2.5)
     
-    plt.suptitle(f"{title} - Step {step}")
-    plt.savefig(os.path.join(OUTPUT_DIR, f"step_{step}_summary.png"))
+    plt.suptitle("Neural Network Training Dashboard (Steps 0-100)", fontsize=16)
+    plt.savefig(os.path.join(OUTPUT_DIR, "final_summary.png"), dpi=300)
     plt.close()
-
+    
 def plot_activation_curve(weighted_sums, activations, step, layer_name):
     x = np.linspace(-5, 5, 100)
     plt.figure(figsize=(8, 5))
